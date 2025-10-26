@@ -1,0 +1,12 @@
+# CocoaPods
+Pods/
+
+# Xcode
+build/
+DerivedData/
+*.xcworkspace/xcuserdata/
+*.xcodeproj/xcuserdata/
+*.xcworkspace/xcshareddata/IDEWorkspaceChecks.plist
+
+# Environment
+.xcode.env.local
