@@ -4,13 +4,16 @@
   "private": true,
   "scripts": {
     "i": "npm i && cd ios && pod install && cd ..",
+    "m": "npm i && cd macos && pod install && cd ..",
     "android": "react-native run-android",
     "ios": "react-native run-ios",
+    "macos": "react-native run-macos",
     "lint": "eslint .",
     "start": "react-native start",
     "test": "jest",
-    "clean": "yarn clean:ios; yarn clean:android; yarn clean:node; yarn clean:cache",
+    "clean": "yarn clean:ios; yarn clean:macos; yarn clean:android; yarn clean:node; yarn clean:cache",
     "clean:ios": "cd ios && rm -rf build Pods Podfile.lock",
+    "clean:macos": "cd macos && rm -rf build Pods Podfile.lock",
     "clean:android": "cd android && ./gradlew clean && rm -rf .gradle .cxx app/build build || true",
     "clean:node": "rm -rf node_modules || true",
     "clean:cache": "watchman watch-del-all 2>/dev/null || true && rm -rf ${TMPDIR}metro-*"

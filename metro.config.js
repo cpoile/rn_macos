@@ -14,13 +14,16 @@ const config = {
   watchFolders: [localModulePath],
 
   resolver: {
-    // Map react and react-native to the app's node_modules to prevent duplicates
-    extraNodeModules: {
-      'react': path.resolve(__dirname, 'node_modules/react'),
-      'react-native': path.resolve(__dirname, 'node_modules/react-native'),
-    },
+    // Add macOS as a supported platform
+    platforms: ['ios', 'android', 'macos'],
 
-    // Block the local module's node_modules versions to enforce using extraNodeModules
+    // Tell Metro to look in the app's node_modules first
+    // This ensures react-native resolves from the app, not the local module
+    nodeModulesPaths: [
+      path.resolve(__dirname, 'node_modules'),
+    ],
+
+    // Block react and react-native from local module's node_modules to prevent duplicates
     blockList: exclusionList([
       new RegExp(`${localModulePath.replace(/[/\\]/g, '[/\\\\]')}/node_modules/react-native/.*`),
       new RegExp(`${localModulePath.replace(/[/\\]/g, '[/\\\\]')}/node_modules/react/.*`),
