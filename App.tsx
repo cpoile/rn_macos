@@ -1,131 +1,133 @@
-/**
- * Sample React Native App
- * https://github.com/facebook/react-native
- *
- * @format
- */
-
 import React from 'react';
-import type {PropsWithChildren} from 'react';
-import {
-  ScrollView,
-  StatusBar,
-  StyleSheet,
-  Text,
-  useColorScheme,
-  View,
-} from 'react-native';
+import { StyleSheet, View, Text, Button, useColorScheme } from 'react-native';
+import TurboSqlite, {Database} from 'react-native-turbo-sqlite';
 
 import {
-  Colors,
-  DebugInstructions,
-  Header,
-  LearnMoreLinks,
-  ReloadInstructions,
-} from 'react-native/Libraries/NewAppScreen';
+    DocumentDirectoryPath,
+    unlink,
+    exists,
+} from '@dr.pogodin/react-native-fs';
 
-type SectionProps = PropsWithChildren<{
-  title: string;
-}>;
+let dbIsEncrypted = false;
 
-function Section({children, title}: SectionProps): React.JSX.Element {
-  const isDarkMode = useColorScheme() === 'dark';
-  return (
-    <View style={styles.sectionContainer}>
-      <Text
-        style={[
-          styles.sectionTitle,
-          {
-            color: isDarkMode ? Colors.white : Colors.black,
-          },
-        ]}>
-        {title}
-      </Text>
-      <Text
-        style={[
-          styles.sectionDescription,
-          {
-            color: isDarkMode ? Colors.light : Colors.dark,
-          },
-        ]}>
-        {children}
-      </Text>
-    </View>
-  );
-}
+const runCRUDs = async (db: Database) => {
+    try {
+        // Create a table
+        const createTableResult = db.executeSql(
+            'CREATE TABLE IF NOT EXISTS users (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT, age INTEGER)',
+            []
+        );
+        console.log('Create table result:', createTableResult);
 
-function App(): React.JSX.Element {
-  const isDarkMode = useColorScheme() === 'dark';
+        // Insert some data
+        const insertResult1 = db.executeSql(
+            'INSERT INTO users (name, age) VALUES (?, ?)',
+            ['Alice', 30]
+        );
+        console.log('Insert result 1:', insertResult1);
 
-  const backgroundStyle = {
-    backgroundColor: isDarkMode ? Colors.darker : Colors.lighter,
-  };
+        const insertResult2 = db.executeSql(
+            'INSERT INTO users (name, age) VALUES (?, ?)',
+            ['Bob', 25]
+        );
+        console.log('Insert result 2:', insertResult2);
 
-  /*
-   * To keep the template simple and small we're adding padding to prevent view
-   * from rendering under the System UI.
-   * For bigger apps the recommendation is to use `react-native-safe-area-context`:
-   * https://github.com/AppAndFlow/react-native-safe-area-context
-   *
-   * You can read more about it here:
-   * https://github.com/react-native-community/discussions-and-proposals/discussions/827
-   */
-  const safePadding = '5%';
+        // Select data
+        const selectResult = db.executeSql('SELECT * FROM users', []);
+        console.log('Select result:', selectResult);
 
-  return (
-    <View style={backgroundStyle}>
-      <StatusBar
-        barStyle={isDarkMode ? 'light-content' : 'dark-content'}
-        backgroundColor={backgroundStyle.backgroundColor}
-      />
-      <ScrollView
-        style={backgroundStyle}>
-        <View style={{paddingRight: safePadding}}>
-          <Header/>
+        // Display the selected data
+        console.log('Users:');
+        selectResult.rows.forEach((row) => {
+            console.log(`ID: ${row.id}, Name: ${row.name}, Age: ${row.age}`);
+        });
+
+        // Update data
+        const updateResult = db.executeSql(
+            'UPDATE users SET age = ? WHERE name = ?',
+            [31, 'Alice']
+        );
+        console.log('Update result:', updateResult);
+
+        // Select data again to verify update
+        const selectAfterUpdateResult = db.executeSql('SELECT * FROM users', []);
+        console.log('Select after update result:', selectAfterUpdateResult);
+
+        // Delete data
+        const deleteResult = db.executeSql('DELETE FROM users WHERE name = ?', [
+            'Bob',
+        ]);
+        console.log('Delete result:', deleteResult);
+
+        // Final select to show remaining data
+        const finalSelectResult = db.executeSql('SELECT * FROM users', []);
+        console.log('Final select result:', finalSelectResult);
+
+        // Delete all data
+        const deleteAllResult = db.executeSql('DELETE FROM users', []);
+        console.log('Delete all result:', deleteAllResult);
+
+        db.close();
+    } catch (error: any) {
+        console.error('SQLite error:', error.message);
+    }
+};
+
+const testSqliteTurboModule = async (encrypted: boolean) => {
+    try {
+        const dbPath = DocumentDirectoryPath + '/test/test.db';
+        const newDBIsDifferent =
+            (encrypted && !dbIsEncrypted) || (!encrypted && dbIsEncrypted);
+
+        // Delete existing database file to start fresh
+        if (newDBIsDifferent && (await exists(dbPath))) {
+            console.log('🚨 Deleting db, as we are changing encryption"');
+            await unlink(dbPath);
+            dbIsEncrypted = encrypted;
+        }
+
+        let db: Database;
+
+        if (encrypted) {
+            db = TurboSqlite.openDatabase(dbPath, 'super-secret-key');
+        } else {
+            db = TurboSqlite.openDatabase(dbPath);
+        }
+
+        runCRUDs(db);
+
+        db.close();
+    } catch (error: any) {
+        console.error('SQLite error:', error.message);
+    }
+};
+
+export default function App(): React.FunctionComponentElement<{}> {
+    const colorScheme = useColorScheme();
+    const isDarkMode = colorScheme === 'dark';
+    return (
+        <View style={styles.container}>
+            <Text style={{ color: isDarkMode ? '#FFFFFF' : '#000000' }}>
+                {TurboSqlite.getVersionString()}
+            </Text>
+            <Button
+                title="test sqlite"
+                onPress={() => testSqliteTurboModule(false)}
+                testID="test-sqlite-button"
+            />
+            <Button
+                title="test sqlcipher"
+                onPress={() => testSqliteTurboModule(true)}
+                testID="test-sqlcipher-button"
+            />
         </View>
-        <View
-          style={{
-            backgroundColor: isDarkMode ? Colors.black : Colors.white,
-            paddingHorizontal: safePadding,
-            paddingBottom: safePadding,
-          }}>
-          <Section title="Step One">
-            Edit <Text style={styles.highlight}>App.tsx</Text> to change this
-            screen and then come back to see your edits.
-          </Section>
-          <Section title="See Your Changes">
-            <ReloadInstructions />
-          </Section>
-          <Section title="Debug">
-            <DebugInstructions />
-          </Section>
-          <Section title="Learn More">
-            Read the docs to discover what to do next:
-          </Section>
-          <LearnMoreLinks />
-        </View>
-      </ScrollView>
-    </View>
-  );
+    );
 }
 
 const styles = StyleSheet.create({
-  sectionContainer: {
-    marginTop: 32,
-    paddingHorizontal: 24,
-  },
-  sectionTitle: {
-    fontSize: 24,
-    fontWeight: '600',
-  },
-  sectionDescription: {
-    marginTop: 8,
-    fontSize: 18,
-    fontWeight: '400',
-  },
-  highlight: {
-    fontWeight: '700',
-  },
+    container: {
+        flex: 1,
+        alignItems: 'center',
+        justifyContent: 'center',
+    },
 });
-
-export default App;

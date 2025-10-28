@@ -3,16 +3,24 @@
   "version": "0.0.1",
   "private": true,
   "scripts": {
+    "i": "npm i && cd ios && pod install && cd ..",
     "android": "react-native run-android",
     "ios": "react-native run-ios",
     "lint": "eslint .",
     "start": "react-native start",
-    "test": "jest"
+    "test": "jest",
+    "clean": "yarn clean:ios; yarn clean:android; yarn clean:node; yarn clean:cache",
+    "clean:ios": "cd ios && rm -rf build Pods Podfile.lock",
+    "clean:android": "cd android && ./gradlew clean && rm -rf .gradle .cxx app/build build || true",
+    "clean:node": "rm -rf node_modules || true",
+    "clean:cache": "watchman watch-del-all 2>/dev/null || true && rm -rf ${TMPDIR}metro-*"
   },
   "dependencies": {
+    "@dr.pogodin/react-native-fs": "2.36.1",
     "react": "19.0.0",
     "react-native": "0.79.6",
-    "react-native-macos": "^0.79.0"
+    "react-native-macos": "0.79.0",
+    "react-native-turbo-sqlite": "file:../../mattermost/react-native-turbo-sqlite"
   },
   "devDependencies": {
     "@babel/core": "^7.25.2",
@@ -36,5 +44,8 @@
   },
   "engines": {
     "node": ">=18"
+  },
+  "react-native-turbo-sqlite": {
+    "sqlcipher": true
   }
 }
